@@ -14,7 +14,7 @@ The reference design is the polarization-insensitive TiO₂ metalens of Khorasan
 
 ## Step 2: a 2D metalens that focuses
 
-![Light intensity after the lens](lens2d_field.png)
+<img src="lens2d_field.png" alt="Light intensity after the lens" width="420">
 
 A 20 µm wide lens made of 80 TiO₂ ridges, designed for a focal length of 10 µm (NA 0.707) at 532 nm and simulated in 2D:
 

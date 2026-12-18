@@ -1,0 +1,9 @@
+name: mp
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pymeep=*=nompi_*
+  - numpy
+  - matplotlib
+  - jupyterlab

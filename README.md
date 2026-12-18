@@ -9,10 +9,34 @@ The reference design is the polarization-insensitive TiO₂ metalens of Khorasan
 | Step | Status |
 |---|---|
 | 1. Single-pillar library (phase and transmission vs. diameter) | Done |
-| 2. Small lens: focal length, spot size, efficiency | Next |
-| 3. Reproduce a figure from the reference paper | Planned |
+| 2. Small 2D lens: focal length, spot size, efficiency | Done |
+| 3. Next study (to be decided) | Planned |
 
-## Result so far
+## Step 2: a 2D metalens that focuses
+
+![Light intensity after the lens](lens2d_field.png)
+
+A 20 µm wide lens made of 80 TiO₂ ridges, designed for a focal length of 10 µm (NA 0.707) at 532 nm and simulated in 2D:
+
+| Quantity | Simulated | Target or reference |
+|---|---|---|
+| Focal length | 9.93 µm | 10.00 µm design (−0.7%) |
+| Spot FWHM | 310 nm | 333 nm, 2D diffraction limit (0.443 λ/NA) |
+| Focusing efficiency (power within 3 × FWHM) | 71.3% | Reference paper: 60% measured at NA 0.85 |
+| Power reaching the focal plane | 86.3% | |
+
+![Lens layout, intensity along the axis, and focal spot](lens2d_focus.png)
+
+**Why a separate library.** In 2D each element is a ridge that is infinitely long in z, not a round pillar, so its phase and transmission differ from the 3D library in Step 1. The 2D ridge library ([`ridge_library.csv`](ridge_library.csv), [plot](ridge_library.png)) uses widths of 30–220 nm at the same 600 nm height and 250 nm period. Ridges with transmission of at least 0.75 cover **1.13 × 2π** of phase, and T + R = 1.000 for every width.
+
+**Design.** Each ridge gets the phase of an ideal lens, φ(x) = −(2π/λ)(√(x² + f²) − f), wrapped to one 2π cycle, and the library width closest to that phase on the wrapped circle is chosen. The largest phase error over the lens is 0.025 × 2π.
+
+**Notes and limits.**
+- The spot is 7% narrower than the 333 nm limit. That limit assumes a uniformly lit aperture; this lens transmits unevenly near its edges, which narrows the main lobe and raises the side lobes, as the focal-spot plot shows.
+- The narrowest ridges and gaps are about 30 nm, which would be hard to fabricate. This is a simulation idealization.
+- A 2D lens focuses to a line, not a point, so these numbers are not directly comparable with a 3D lens.
+
+## Step 1: single-pillar library
 
 Single TiO₂ pillars on glass, simulated in 3D at 532 nm with periodic boundaries:
 
@@ -56,9 +80,12 @@ conda activate mp
 python pillar.py          # one pillar, with the energy check
 python pillar.py check    # same pillar at three resolutions
 python pillar.py sweep    # writes pillar_library.csv and pillar_library.png
+
+python lens2d.py library  # 2D ridge library -> ridge_library.csv and .png
+python lens2d.py lens     # designs and simulates the lens -> lens2d_results.txt and the two lens2d_*.png plots
 ```
 
-The sweep takes a few minutes on a laptop. Parameters are at the top of `pillar.py`. If you change the period or resolution, keep `PERIOD × RESOLUTION` an integer, or Meep will silently round the cell size.
+On an Apple-silicon MacBook Air, `lens2d.py library` takes about 1 minute and `lens2d.py lens` about 2 minutes. The pillar sweep takes a few minutes. Parameters are at the top of each script. If you change the period or resolution, keep `PERIOD × RESOLUTION` an integer, or Meep will silently round the cell size.
 
 ## How the simulation works
 
@@ -67,6 +94,13 @@ The sweep takes a few minutes on a laptop. Parameters are at the top of `pillar.
 3. Absorbing layers (PML) sit at the top and bottom.
 4. Transmitted and reflected power are measured on planes above and below the pillar and divided by the incident power from a glass-only run.
 5. Phase is the averaged transmitted field compared with the same plane above bare glass.
+
+For the 2D lens (`lens2d.py`):
+
+1. The ridge library is built the same way, in a 2D cell one period wide, with the electric field along the ridges.
+2. The full lens sits in a larger cell with absorbing layers on all sides. A pulse from the glass side covers the design wavelength.
+3. A near-to-far-field transform records the fields just above the ridges and projects them along the axis and across the focal plane.
+4. Efficiency is the power flowing through a window three FWHM wide at the focal plane, divided by the incident power from a glass-only run.
 
 ## References
 

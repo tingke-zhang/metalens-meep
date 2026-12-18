@@ -1,0 +1,10 @@
+80 periods: 32 single ridges, 48 pairs; worst phase error 0.028 x 2pi
+spread of arrival times across the lens: 14.4 fs with single ridges chosen by phase only, 12.4 fs compensated (target hold-back 2.03 fs)
+
+Pulse at the focus (intensity FWHM in fs; peak for the same energy, relative to no stretching)
+  input   Step 2 lens        compensated
+    6.2     8.9 (peak 0.67)     8.0 (peak 0.74)
+   10.0    12.4 (peak 0.80)    11.8 (peak 0.84)
+   20.0    21.4 (peak 0.93)    21.1 (peak 0.94)
+Step 2 lens: focus at 532 nm 9.94 um
+compensated: focus at 532 nm 9.82 um

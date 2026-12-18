@@ -36,6 +36,18 @@ Multiphoton microscopy relies on pulses of about 100 fs. A metalens bends light 
 
 A round lens stretches the pulse much more than the 2D model suggests: in 3D the outer rings carry most of the area, and so most of the light, whereas in 2D the central rays dominate and the extra length goes into a weak tail.
 
+**Can the meta-atoms undo it?** Compensating means giving the centre of the lens extra group delay (a ridge that holds a short pulse back for longer) while keeping the right phase. The Step 2 lens would need 13.8 fs of group-delay range.
+
+| Elements (600 nm tall unless noted) | Group-delay range | Largest lens it could fully compensate (NA 0.707) |
+|---|---|---|
+| Single ridges, 600 nm | 2.3 fs | 3.3 µm |
+| Single ridges, 1000 nm | 3.3 fs | 4.7 µm |
+| Single ridges and ridge pairs, 600 nm | 3.3 fs | 4.7 µm |
+
+These ranges are upper bounds, because at any given phase only part of the range is available ([plot](comp_library.png)). For scale, a solid TiO₂ layer of the same thickness delays a pulse by (n − 1)H/c = 2.8 fs, so the meta-atoms cannot do much better than their thickness allows.
+
+A lens built from single ridges and pairs, chosen to hold the centre back as far as the library allows, was simulated in Meep. A 10 fs pulse leaves its focus 11.8 fs long instead of 12.4 fs, and peak intensity rises from 0.80 to 0.84 ([plot](comp_pulse.png)). Partial compensation works, but only by a few percent at this lens size, and less for larger lenses. Ridge pairs also need 30 nm gaps, which would be hard to fabricate.
+
 **Limits.** The scaling uses the ideal lens and only the point on the axis at the focus; the TiO₂ index is taken as constant; input pulses are transform-limited Gaussians. The 6 fs input is slightly lengthened (to 6.2 fs) by the edges of the simulated band.
 
 More plots: [chromatic focal shift](pulse2d_chromatic.png), [pulse shapes at the focus](pulse2d_pulse.png), [10 fs pulse across the focal plane](pulse2d_spacetime.png). Numbers: [`pulse2d_results.txt`](pulse2d_results.txt), [`pulse2d_scaling.csv`](pulse2d_scaling.csv).
@@ -115,9 +127,14 @@ python lens2d.py lens     # designs and simulates the lens -> lens2d_results.txt
 python pulse2d.py run     # broadband run of the same lens -> pulse2d_data.npz
 python pulse2d.py analyze # chromatic shift and pulse stretching -> pulse2d_results.txt and plots
 python pulse2d.py scale   # ideal lens from 20 µm to 1 mm -> pulse2d_scaling.csv and .png
+
+python gdlib.py 0.6 1.0   # group delay of single ridges at two heights -> gd_library*
+python compensate.py library  # single ridges and ridge pairs -> comp_library.csv / .png
+python compensate.py lens     # compensated lens in Meep -> comp_data.npz
+python compensate.py compare  # pulse at the focus vs the Step 2 lens -> comp_results.txt / comp_pulse.png
 ```
 
-On an Apple-silicon MacBook Air, `lens2d.py library` takes about 1 minute and `lens2d.py lens` about 2 minutes. `pulse2d.py run` takes a few minutes; `analyze` and `scale` under a minute each. The pillar sweep takes a few minutes. Parameters are at the top of each script. If you change the period or resolution, keep `PERIOD × RESOLUTION` an integer, or Meep will silently round the cell size.
+On an Apple-silicon MacBook Air, `lens2d.py library` takes about 1 minute and `lens2d.py lens` about 2 minutes. `pulse2d.py run` takes a few minutes; `analyze` and `scale` under a minute each. `compensate.py library` is the slowest step, roughly 10–15 minutes. The pillar sweep takes a few minutes. Parameters are at the top of each script. If you change the period or resolution, keep `PERIOD × RESOLUTION` an integer, or Meep will silently round the cell size.
 
 ## How the simulation works
 

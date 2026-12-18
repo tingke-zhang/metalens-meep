@@ -1,0 +1,5 @@
+Step 2 lens (D = 20.0 um, f = 10.0 um) needs 13.8 fs of group-delay range
+
+height  phase range  group-delay range  largest lens it could fully compensate (NA 0.707)
+  600 nm    1.13 x 2pi      2.31 fs            D = 3.3 um
+ 1000 nm    1.65 x 2pi      3.28 fs            D = 4.7 um

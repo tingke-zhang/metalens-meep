@@ -21,16 +21,19 @@ PULSES_FS = [6, 10, 20, 50, 100]   # input pulse lengths (intensity FWHM, transf
 
 
 # ======================= 1. broadband Meep run =======================
-def run():
+def run(ridges=None, out="pulse2d_data.npz"):
+    """ridges: list of (x centre, width) in µm. Default: the Step 2 lens."""
     import meep as mp
     import lens2d as L
     mp.verbosity(0)
     fcen, df = L.FREQ, BAND * L.FREQ
     src_time = mp.GaussianSource(fcen, fwidth=1.2 * df)
-    n = int(round(L.LENS_WIDTH / L.PERIOD))
-    xs = (np.arange(n) - (n - 1) / 2) * L.PERIOD
-    widths, err = L.choose_widths(xs)
-    print(f"{n} ridges, worst phase error {np.abs(err).max():.3f} x 2pi", flush=True)
+    if ridges is None:
+        n = int(round(L.LENS_WIDTH / L.PERIOD))
+        xs = (np.arange(n) - (n - 1) / 2) * L.PERIOD
+        widths, err = L.choose_widths(xs)
+        ridges = list(zip(xs, widths))
+        print(f"{n} ridges, worst phase error {np.abs(err).max():.3f} x 2pi", flush=True)
 
     sx = L.LENS_WIDTH + 2 * 2.0 + 2 * L.PML
     cell = mp.Vector3(sx, L.SY)
@@ -47,7 +50,7 @@ def run():
     e_inc = np.array([ref.get_dft_array(inc, mp.Ez, i) for i in range(NFREQ)]).ravel()
     print("reference run done", flush=True)
 
-    geometry = [L.substrate(mp.inf)] + [L.ridge(x, w) for x, w in zip(xs, widths)]
+    geometry = [L.substrate(mp.inf)] + [L.ridge(x, w) for x, w in ridges]
     sim = mp.Simulation(cell_size=cell, resolution=L.RESOLUTION, geometry=geometry,
                         boundary_layers=[mp.PML(L.PML)], sources=src)
     n2f = sim.add_near2far(fcen, df, NFREQ, mp.Near2FarRegion(
@@ -68,9 +71,9 @@ def run():
     xf = np.linspace(-half, half, plane.shape[0])
 
     freqs = np.array(mp.get_near2far_freqs(n2f))
-    np.savez("pulse2d_data.npz", freqs=freqs, e_inc=e_inc, z=z, axis=axis, xf=xf, plane=plane,
+    np.savez(out, freqs=freqs, e_inc=e_inc, z=z, axis=axis, xf=xf, plane=plane,
              f0=f0, wavelength=L.WAVELENGTH, lens_width=L.LENS_WIDTH, focal=L.FOCAL)
-    print(f"saved pulse2d_data.npz (focus at the centre wavelength: {f0:.2f} um)")
+    print(f"saved {out} (focus at the centre wavelength: {f0:.2f} um)")
 
 
 # ======================= 2. ideal dispersionless lens =======================

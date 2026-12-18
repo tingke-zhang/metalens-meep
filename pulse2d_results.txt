@@ -1,0 +1,25 @@
+Lens: D = 20.0 um, f = 10.0 um, NA = 0.707, centre wavelength 532 nm
+Band simulated: 443-665 nm
+
+Focal length (um) vs wavelength:
+  lambda(nm)   Meep    ideal   paraxial f0*lambda0/lambda
+      665     7.13    7.25    8.00
+      626     7.85    7.93    8.50
+      591     8.54    8.62    9.00
+      560     9.26    9.30    9.50
+      532     9.94    9.98   10.00
+      507    10.62   10.66   10.50
+      484    11.26   11.30   11.00
+      463    11.95   11.95   11.50
+      443    12.59   12.63   12.00
+  df/dlambda near 532 nm: Meep -0.0248 um/nm, ideal -0.0243 um/nm
+
+Pulse-front delay of the edge ray, (sqrt(R^2+f^2)-f)/c = 13.8 fs
+
+Pulse at the focus (intensity FWHM, fs; peak relative to the 100 fs case):
+  input   Meep lens   ideal lens   peak Meep   peak ideal
+    6.2         8.9          8.5        0.42         0.47
+   10.0        12.4         12.1        0.64         0.69
+   20.0        21.4         21.1        0.88         0.90
+   50.0        50.7         50.4        0.98         0.99
+  100.0       100.3        100.2        1.00         1.00

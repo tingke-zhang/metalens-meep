@@ -10,7 +10,35 @@ The reference design is the polarization-insensitive TiO₂ metalens of Khorasan
 |---|---|
 | 1. Single-pillar library (phase and transmission vs. diameter) | Done |
 | 2. Small 2D lens: focal length, spot size, efficiency | Done |
-| 3. Next study (to be decided) | Planned |
+| 3. Femtosecond pulses: chromatic focal shift and pulse stretching | In progress |
+
+## Step 3 (in progress): what the lens does to a femtosecond pulse
+
+Multiphoton microscopy relies on pulses of about 100 fs. A metalens bends light by diffraction, so light through the edge of the lens travels farther to the focus than light through the centre and arrives later, while a glass lens would delay the centre to compensate. For this lens the edge ray is late by (√(R² + f²) − f)/c = **13.8 fs**. This is the "propagation time difference" Bor described for lenses in 1989; this step measures it for a metalens.
+
+**Method.** One broadband Meep run of the Step 2 lens (443–665 nm, 121 frequencies) gives the lens's spectral response at the focus, from which the output for any input pulse follows by Fourier transform. The results are compared with an ideal "dispersionless" metalens (same aperture, same phase profile at every wavelength), computed from the Rayleigh–Sommerfeld integral.
+
+**Results for the 20 µm lens (Meep):**
+
+- The focal length falls from 12.6 µm at 443 nm to 7.1 µm at 665 nm (−0.025 µm per nm near 532 nm). Meep follows the ideal lens to within about 0.1 µm; the paraxial formula f₀λ₀/λ is off by up to 0.9 µm at this NA.
+- A 10 fs pulse leaves the focus 12.4 fs long (ideal lens: 12.1 fs). A 100 fs pulse is unchanged.
+- The real ridges add little to what the ideal lens already does, so the stretching comes from the lens geometry, not from the TiO₂ meta-atoms.
+
+**Scaling to real lens sizes (ideal lens, NA 0.707, 532 nm).** The edge-ray delay grows in proportion to the diameter, so real metalenses, which are hundreds of µm to mm across, behave very differently:
+
+![Pulse length and peak intensity at focus against lens diameter](pulse2d_scaling.png)
+
+| Diameter | Edge-ray delay | 100 fs pulse at focus (round lens) | Peak intensity |
+|---|---|---|---|
+| 20 µm | 14 fs | 100 fs | 1.00 |
+| 200 µm | 138 fs | 125 fs | 0.81 |
+| 1 mm | 691 fs | 594 fs | 0.20 |
+
+A round lens stretches the pulse much more than the 2D model suggests: in 3D the outer rings carry most of the area, and so most of the light, whereas in 2D the central rays dominate and the extra length goes into a weak tail.
+
+**Limits.** The scaling uses the ideal lens and only the point on the axis at the focus; the TiO₂ index is taken as constant; input pulses are transform-limited Gaussians. The 6 fs input is slightly lengthened (to 6.2 fs) by the edges of the simulated band.
+
+More plots: [chromatic focal shift](pulse2d_chromatic.png), [pulse shapes at the focus](pulse2d_pulse.png), [10 fs pulse across the focal plane](pulse2d_spacetime.png). Numbers: [`pulse2d_results.txt`](pulse2d_results.txt), [`pulse2d_scaling.csv`](pulse2d_scaling.csv).
 
 ## Step 2: a 2D metalens that focuses
 
@@ -83,9 +111,13 @@ python pillar.py sweep    # writes pillar_library.csv and pillar_library.png
 
 python lens2d.py library  # 2D ridge library -> ridge_library.csv and .png
 python lens2d.py lens     # designs and simulates the lens -> lens2d_results.txt and the two lens2d_*.png plots
+
+python pulse2d.py run     # broadband run of the same lens -> pulse2d_data.npz
+python pulse2d.py analyze # chromatic shift and pulse stretching -> pulse2d_results.txt and plots
+python pulse2d.py scale   # ideal lens from 20 µm to 1 mm -> pulse2d_scaling.csv and .png
 ```
 
-On an Apple-silicon MacBook Air, `lens2d.py library` takes about 1 minute and `lens2d.py lens` about 2 minutes. The pillar sweep takes a few minutes. Parameters are at the top of each script. If you change the period or resolution, keep `PERIOD × RESOLUTION` an integer, or Meep will silently round the cell size.
+On an Apple-silicon MacBook Air, `lens2d.py library` takes about 1 minute and `lens2d.py lens` about 2 minutes. `pulse2d.py run` takes a few minutes; `analyze` and `scale` under a minute each. The pillar sweep takes a few minutes. Parameters are at the top of each script. If you change the period or resolution, keep `PERIOD × RESOLUTION` an integer, or Meep will silently round the cell size.
 
 ## How the simulation works
 
@@ -106,4 +138,5 @@ For the 2D lens (`lens2d.py`):
 
 1. M. Khorasaninejad et al., "Polarization-insensitive metalenses at visible wavelengths," *Nano Lett.* 16, 7229 (2016).
 2. M. Khorasaninejad et al., "Metalenses at visible wavelengths," *Science* 352, 1190 (2016).
-3. Meep documentation and its [metasurface lens example](https://nbviewer.org/github/NanoComp/meep/blob/devel/python/examples/metasurface_lens.ipynb).
+3. Z. Bor, "Distortion of femtosecond laser pulses in lenses," *Opt. Lett.* 14, 119 (1989).
+4. Meep documentation and its [metasurface lens example](https://nbviewer.org/github/NanoComp/meep/blob/devel/python/examples/metasurface_lens.ipynb).

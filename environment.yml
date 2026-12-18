@@ -5,5 +5,6 @@ dependencies:
   - python=3.12
   - pymeep=*=nompi_*
   - numpy
+  - scipy
   - matplotlib
   - jupyterlab

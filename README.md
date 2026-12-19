@@ -10,9 +10,9 @@ The reference design is the polarization-insensitive TiO₂ metalens of Khorasan
 |---|---|
 | 1. Single-pillar library (phase and transmission vs. diameter) | Done |
 | 2. Small 2D lens: focal length, spot size, efficiency | Done |
-| 3. Femtosecond pulses: chromatic focal shift and pulse stretching | In progress |
+| 3. Femtosecond pulses: chromatic focal shift, pulse stretching, compensation | Done |
 
-## Step 3 (in progress): what the lens does to a femtosecond pulse
+## Step 3: what the lens does to a femtosecond pulse
 
 Multiphoton microscopy relies on pulses of about 100 fs. A metalens bends light by diffraction, so light through the edge of the lens travels farther to the focus than light through the centre and arrives later, while a glass lens would delay the centre to compensate. For this lens the edge ray is late by (√(R² + f²) − f)/c = **13.8 fs**. This is the "propagation time difference" Bor described for lenses in 1989; this step measures it for a metalens.
 

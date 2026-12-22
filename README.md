@@ -1,8 +1,16 @@
 # Metalens design in Meep
 
-Design a flat lens made of TiO₂ nanopillars and check in simulation that it focuses light as theory predicts. All simulations use [Meep](https://meep.readthedocs.io/), a free FDTD solver.
+Design a flat lens made of TiO₂ nanopillars and check in simulation that it focuses light as theory predicts, then measure what it does to femtosecond pulses. All simulations use [Meep](https://meep.readthedocs.io/), a free FDTD solver.
 
 The reference design is the polarization-insensitive TiO₂ metalens of Khorasaninejad et al., *Nano Lett.* 16, 7229 (2016).
+
+## Main results
+
+<img src="lens2d_field.png" alt="Light intensity after the 2D lens, converging to the focus" width="420">
+
+- **The lens focuses as designed.** A 20 µm wide 2D lens (NA 0.71, 532 nm) focuses at 9.93 µm against a 10.00 µm design, to a spot at the diffraction limit, with 71% efficiency.
+- **It stretches femtosecond pulses, and more so as it grows.** Light from the edge reaches the focus late. Full-wave simulations of round lenses up to 200 µm confirm an ideal-lens model; for a 1 mm lens that model predicts that a 100 fs pulse keeps only 20% of its peak intensity.
+- **The nanostructures can barely correct it.** They offer about 3 fs of extra delay, close to what their thickness allows, while the 20 µm lens already needs 13.8 fs.
 
 ## Status
 
@@ -13,26 +21,60 @@ The reference design is the polarization-insensitive TiO₂ metalens of Khorasan
 | 3. Femtosecond pulses: chromatic focal shift, pulse stretching, compensation | Done |
 | 4. Round lens: full-wave check of the pulse stretching, 20–200 µm | Done |
 
-## Step 4: a round lens, checked with full-wave simulation
+## Step 1: single-pillar library
 
-Step 3 predicts from an ideal model that round lenses stretch pulses more as they grow. This step tests that prediction with Meep up to a diameter of 200 µm. A lens that is symmetric about its axis can be solved in cylindrical coordinates, which gives a true round lens at roughly the cost of a 2D run.
+Single TiO₂ pillars on glass, simulated in 3D at 532 nm with periodic boundaries:
 
-![Pulse length and peak intensity against lens diameter, and a 10 fs pulse at the focus of the 200 µm lens](lens3d.png)
+| Parameter | Value | Source |
+|---|---|---|
+| Pillar height | 600 nm | Reference paper |
+| Period | 250 nm | Reference paper |
+| Diameter | 80–230 nm, 10 nm steps | Paper uses 100–220 nm |
+| TiO₂ index | 2.42, lossless | Assumed; the paper gives no value |
+| Substrate index | 1.46 | Glass |
 
-NA 0.707, 532 nm; ideal-lens values in brackets:
+- Diameters of 100–220 nm cover **1.07 × 2π** of phase with **at least 89%** transmission.
+- At 230 nm, transmission drops to 72% and the phase jumps, so that pillar is not used.
+- Between 210 and 220 nm the phase changes about twice as fast as elsewhere, so pillars there are sensitive to small size errors.
 
-| Diameter | Focus (design) | Spot (Airy limit 387 nm) | 10 fs input | 100 fs input | Peak intensity, 100 fs |
-|---|---|---|---|---|---|
-| 20 µm | 9.87 µm (10) | 383 nm | 13.0 fs (12.3) | 100.3 fs (100.2) | 1.00 (1.00) |
-| 50 µm | 24.81 µm (25) | 390 nm | 24.6 fs (23.2) | 101.5 fs (101.4) | 0.99 (0.99) |
-| 100 µm | 49.99 µm (50) | 389 nm | 49.2 fs (47.4) | 105.9 fs (105.6) | 0.94 (0.95) |
-| 200 µm | 99.75 µm (100) | 392 nm | 100.1 fs (98.9) | 124.1 fs (122.8) | 0.80 (0.81) |
+![Phase and transmission against diameter](pillar_library.png)
 
-The full-wave pulse lengths agree with the ideal model to within about 6%, and to within about 1% for 100 fs pulses. The 1 mm result in Step 3 is still an extrapolation with that model.
+Raw data: [`pillar_library.csv`](pillar_library.csv) (phase in units of 2π, relative to bare glass).
 
-**Pulse length here** is the time holding the central 76% of the energy, which equals the FWHM for a Gaussian. FWHM fails for strongly stretched pulses: they become a sloping plateau whose tail lies close to half maximum, so small ripples change the FWHM a lot. For the 200 µm lens and a 10 fs input, FWHM gives 82 fs in Meep and 126 fs in the ideal model, although the two pulses span the same time (right panel). Step 3 uses FWHM, so its values differ slightly from these; for 1 mm and 100 fs it gives 594 fs, against about 475 fs with this measure.
+### Checks
 
-**What the lens is made of.** Concentric TiO₂ rings were tried first and do not work with circular polarization: light polarized along a ring and across it picks up different phases, and only 2 of 39 ring widths keep 60% or more of the light in the focusing part (`lens3d.py rings`). A pillar array does not have this problem, so the lens is built from zones 250 nm wide and 600 nm thick, each with a uniform index between 1 and 2.42. **This is an effective-index model of a metalens, not a simulation of individual pillars:** it includes the wrapped phase profile, the finite thickness and the reflections, but not the dispersion or resonances of real pillars. In 2D, where real ridges were simulated (Step 3), they changed the pulse length very little.
+- **Energy conservation:** T + R = 1.000 for every diameter.
+- **Grid convergence** (160 nm pillar):
+
+| Resolution (points/µm) | T | Phase / 2π |
+|---|---|---|
+| 40 | 0.957 | 0.603 |
+| 80 | 0.953 | 0.588 |
+| 120 | 0.954 | 0.586 |
+
+Resolution 80 is used for the sweep.
+
+## Step 2: a 2D metalens that focuses
+
+A 20 µm wide lens made of 80 TiO₂ ridges, designed for a focal length of 10 µm (NA 0.707) at 532 nm and simulated in 2D:
+
+| Quantity | Simulated | Target or reference |
+|---|---|---|
+| Focal length | 9.93 µm | 10.00 µm design (−0.7%) |
+| Spot FWHM | 310 nm | 333 nm, 2D diffraction limit (0.443 λ/NA) |
+| Focusing efficiency (power within 3 × FWHM) | 71.3% | Reference paper: 60% measured at NA 0.85 |
+| Power reaching the focal plane | 86.3% | |
+
+![Lens layout, intensity along the axis, and focal spot](lens2d_focus.png)
+
+**Why a separate library.** In 2D each element is a ridge that is infinitely long in z, not a round pillar, so its phase and transmission differ from the 3D library in Step 1. The 2D ridge library ([`ridge_library.csv`](ridge_library.csv), [plot](ridge_library.png)) uses widths of 30–220 nm at the same 600 nm height and 250 nm period. Ridges with transmission of at least 0.75 cover **1.13 × 2π** of phase, and T + R = 1.000 for every width.
+
+**Design.** Each ridge gets the phase of an ideal lens, φ(x) = −(2π/λ)(√(x² + f²) − f), wrapped to one 2π cycle, and the library width closest to that phase on the wrapped circle is chosen. The largest phase error over the lens is 0.025 × 2π.
+
+**Notes and limits.**
+- The spot is 7% narrower than the 333 nm limit. That limit assumes a uniformly lit aperture; this lens transmits unevenly near its edges, which narrows the main lobe and raises the side lobes, as the focal-spot plot shows.
+- The narrowest ridges and gaps are about 30 nm, which would be hard to fabricate. This is a simulation idealization.
+- A 2D lens focuses to a line, not a point, so these numbers are not directly comparable with a 3D lens.
 
 ## Step 3: what the lens does to a femtosecond pulse
 
@@ -74,62 +116,26 @@ A lens built from single ridges and pairs, chosen to hold the centre back as far
 
 More plots: [chromatic focal shift](pulse2d_chromatic.png), [pulse shapes at the focus](pulse2d_pulse.png), [10 fs pulse across the focal plane](pulse2d_spacetime.png). Numbers: [`pulse2d_results.txt`](pulse2d_results.txt), [`pulse2d_scaling.csv`](pulse2d_scaling.csv).
 
-## Step 2: a 2D metalens that focuses
+## Step 4: a round lens, checked with full-wave simulation
 
-<img src="lens2d_field.png" alt="Light intensity after the lens" width="420">
+Step 3 predicts from an ideal model that round lenses stretch pulses more as they grow. This step tests that prediction with Meep up to a diameter of 200 µm. A lens that is symmetric about its axis can be solved in cylindrical coordinates, which gives a true round lens at roughly the cost of a 2D run.
 
-A 20 µm wide lens made of 80 TiO₂ ridges, designed for a focal length of 10 µm (NA 0.707) at 532 nm and simulated in 2D:
+![Pulse length and peak intensity against lens diameter, and a 10 fs pulse at the focus of the 200 µm lens](lens3d.png)
 
-| Quantity | Simulated | Target or reference |
-|---|---|---|
-| Focal length | 9.93 µm | 10.00 µm design (−0.7%) |
-| Spot FWHM | 310 nm | 333 nm, 2D diffraction limit (0.443 λ/NA) |
-| Focusing efficiency (power within 3 × FWHM) | 71.3% | Reference paper: 60% measured at NA 0.85 |
-| Power reaching the focal plane | 86.3% | |
+NA 0.707, 532 nm; ideal-lens values in brackets:
 
-![Lens layout, intensity along the axis, and focal spot](lens2d_focus.png)
+| Diameter | Focus (design) | Spot (Airy limit 387 nm) | 10 fs input | 100 fs input | Peak intensity, 100 fs |
+|---|---|---|---|---|---|
+| 20 µm | 9.87 µm (10) | 383 nm | 13.0 fs (12.3) | 100.3 fs (100.2) | 1.00 (1.00) |
+| 50 µm | 24.81 µm (25) | 390 nm | 24.6 fs (23.2) | 101.5 fs (101.4) | 0.99 (0.99) |
+| 100 µm | 49.99 µm (50) | 389 nm | 49.2 fs (47.4) | 105.9 fs (105.6) | 0.94 (0.95) |
+| 200 µm | 99.75 µm (100) | 392 nm | 100.1 fs (98.9) | 124.1 fs (122.8) | 0.80 (0.81) |
 
-**Why a separate library.** In 2D each element is a ridge that is infinitely long in z, not a round pillar, so its phase and transmission differ from the 3D library in Step 1. The 2D ridge library ([`ridge_library.csv`](ridge_library.csv), [plot](ridge_library.png)) uses widths of 30–220 nm at the same 600 nm height and 250 nm period. Ridges with transmission of at least 0.75 cover **1.13 × 2π** of phase, and T + R = 1.000 for every width.
+The full-wave pulse lengths agree with the ideal model to within about 6%, and to within about 1% for 100 fs pulses. The 1 mm result in Step 3 is still an extrapolation with that model.
 
-**Design.** Each ridge gets the phase of an ideal lens, φ(x) = −(2π/λ)(√(x² + f²) − f), wrapped to one 2π cycle, and the library width closest to that phase on the wrapped circle is chosen. The largest phase error over the lens is 0.025 × 2π.
+**Pulse length here** is the time holding the central 76% of the energy, which equals the FWHM for a Gaussian. FWHM fails for strongly stretched pulses: they become a sloping plateau whose tail lies close to half maximum, so small ripples change the FWHM a lot. For the 200 µm lens and a 10 fs input, FWHM gives 82 fs in Meep and 126 fs in the ideal model, although the two pulses span the same time (right panel). Step 3 uses FWHM, so its values differ slightly from these; for 1 mm and 100 fs it gives 594 fs, against about 475 fs with this measure.
 
-**Notes and limits.**
-- The spot is 7% narrower than the 333 nm limit. That limit assumes a uniformly lit aperture; this lens transmits unevenly near its edges, which narrows the main lobe and raises the side lobes, as the focal-spot plot shows.
-- The narrowest ridges and gaps are about 30 nm, which would be hard to fabricate. This is a simulation idealization.
-- A 2D lens focuses to a line, not a point, so these numbers are not directly comparable with a 3D lens.
-
-## Step 1: single-pillar library
-
-Single TiO₂ pillars on glass, simulated in 3D at 532 nm with periodic boundaries:
-
-| Parameter | Value | Source |
-|---|---|---|
-| Pillar height | 600 nm | Reference paper |
-| Period | 250 nm | Reference paper |
-| Diameter | 80–230 nm, 10 nm steps | Paper uses 100–220 nm |
-| TiO₂ index | 2.42, lossless | Assumed; the paper gives no value |
-| Substrate index | 1.46 | Glass |
-
-- Diameters of 100–220 nm cover **1.07 × 2π** of phase with **at least 89%** transmission.
-- At 230 nm, transmission drops to 72% and the phase jumps, so that pillar is not used.
-- Between 210 and 220 nm the phase changes about twice as fast as elsewhere, so pillars there are sensitive to small size errors.
-
-![Phase and transmission against diameter](pillar_library.png)
-
-Raw data: [`pillar_library.csv`](pillar_library.csv) (phase in units of 2π, relative to bare glass).
-
-### Checks
-
-- **Energy conservation:** T + R = 1.000 for every diameter.
-- **Grid convergence** (160 nm pillar):
-
-| Resolution (points/µm) | T | Phase / 2π |
-|---|---|---|
-| 40 | 0.957 | 0.603 |
-| 80 | 0.953 | 0.588 |
-| 120 | 0.954 | 0.586 |
-
-Resolution 80 is used for the sweep.
+**What the lens is made of.** Concentric TiO₂ rings were tried first and do not work with circular polarization: light polarized along a ring and across it picks up different phases, and only 2 of 39 ring widths keep 60% or more of the light in the focusing part (`lens3d.py rings`). A pillar array does not have this problem, so the lens is built from zones 250 nm wide and 600 nm thick, each with a uniform index between 1 and 2.42. **This is an effective-index model of a metalens, not a simulation of individual pillars:** it includes the wrapped phase profile, the finite thickness and the reflections, but not the dispersion or resonances of real pillars. In 2D, where real ridges were simulated (Step 3), they changed the pulse length very little.
 
 ## How to run
 

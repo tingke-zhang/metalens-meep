@@ -1,0 +1,9 @@
+Round flat lens of uniform-index zones (cylindrical Meep), NA 0.707, 532 nm
+Pulse length = time holding the central 76% of the energy (equals FWHM for a Gaussian).
+Values in brackets: ideal lens.
+
+  D (um)  focus (um)  design  spot (nm)  Airy (nm)  edge delay   10 fs input       100 fs input      peak, 100 fs
+      20        9.87    10.0        383        387     13.8 fs    13.0 ( 12.3) fs   100.3 (100.2) fs   1.00 (1.00)
+      50       24.81    25.0        390        387     34.5 fs    24.6 ( 23.2) fs   101.5 (101.4) fs   0.99 (0.99)
+     100       49.99    50.0        389        387     69.1 fs    49.2 ( 47.4) fs   105.9 (105.6) fs   0.94 (0.95)
+     200       99.75   100.0        392        387    138.2 fs   100.1 ( 98.9) fs   124.1 (122.8) fs   0.80 (0.81)

@@ -11,6 +11,28 @@ The reference design is the polarization-insensitive TiO₂ metalens of Khorasan
 | 1. Single-pillar library (phase and transmission vs. diameter) | Done |
 | 2. Small 2D lens: focal length, spot size, efficiency | Done |
 | 3. Femtosecond pulses: chromatic focal shift, pulse stretching, compensation | Done |
+| 4. Round lens: full-wave check of the pulse stretching, 20–200 µm | Done |
+
+## Step 4: a round lens, checked with full-wave simulation
+
+Step 3 predicts from an ideal model that round lenses stretch pulses more as they grow. This step tests that prediction with Meep up to a diameter of 200 µm. A lens that is symmetric about its axis can be solved in cylindrical coordinates, which gives a true round lens at roughly the cost of a 2D run.
+
+![Pulse length and peak intensity against lens diameter, and a 10 fs pulse at the focus of the 200 µm lens](lens3d.png)
+
+NA 0.707, 532 nm; ideal-lens values in brackets:
+
+| Diameter | Focus (design) | Spot (Airy limit 387 nm) | 10 fs input | 100 fs input | Peak intensity, 100 fs |
+|---|---|---|---|---|---|
+| 20 µm | 9.87 µm (10) | 383 nm | 13.0 fs (12.3) | 100.3 fs (100.2) | 1.00 (1.00) |
+| 50 µm | 24.81 µm (25) | 390 nm | 24.6 fs (23.2) | 101.5 fs (101.4) | 0.99 (0.99) |
+| 100 µm | 49.99 µm (50) | 389 nm | 49.2 fs (47.4) | 105.9 fs (105.6) | 0.94 (0.95) |
+| 200 µm | 99.75 µm (100) | 392 nm | 100.1 fs (98.9) | 124.1 fs (122.8) | 0.80 (0.81) |
+
+The full-wave pulse lengths agree with the ideal model to within about 6%, and to within about 1% for 100 fs pulses. The 1 mm result in Step 3 is still an extrapolation with that model.
+
+**Pulse length here** is the time holding the central 76% of the energy, which equals the FWHM for a Gaussian. FWHM fails for strongly stretched pulses: they become a sloping plateau whose tail lies close to half maximum, so small ripples change the FWHM a lot. For the 200 µm lens and a 10 fs input, FWHM gives 82 fs in Meep and 126 fs in the ideal model, although the two pulses span the same time (right panel). Step 3 uses FWHM, so its values differ slightly from these; for 1 mm and 100 fs it gives 594 fs, against about 475 fs with this measure.
+
+**What the lens is made of.** Concentric TiO₂ rings were tried first and do not work with circular polarization: light polarized along a ring and across it picks up different phases, and only 2 of 39 ring widths keep 60% or more of the light in the focusing part (`lens3d.py rings`). A pillar array does not have this problem, so the lens is built from zones 250 nm wide and 600 nm thick, each with a uniform index between 1 and 2.42. **This is an effective-index model of a metalens, not a simulation of individual pillars:** it includes the wrapped phase profile, the finite thickness and the reflections, but not the dispersion or resonances of real pillars. In 2D, where real ridges were simulated (Step 3), they changed the pulse length very little.
 
 ## Step 3: what the lens does to a femtosecond pulse
 
@@ -48,7 +70,7 @@ These ranges are upper bounds, because at any given phase only part of the range
 
 A lens built from single ridges and pairs, chosen to hold the centre back as far as the library allows, was simulated in Meep. A 10 fs pulse leaves its focus 11.8 fs long instead of 12.4 fs, and peak intensity rises from 0.80 to 0.84 ([plot](comp_pulse.png)). Partial compensation works, but only by a few percent at this lens size, and less for larger lenses. Ridge pairs also need 30 nm gaps, which would be hard to fabricate.
 
-**Limits.** The scaling uses the ideal lens and only the point on the axis at the focus; the TiO₂ index is taken as constant; input pulses are transform-limited Gaussians. The 6 fs input is slightly lengthened (to 6.2 fs) by the edges of the simulated band.
+**Limits.** The scaling uses the ideal lens (checked with full-wave runs up to 200 µm in Step 4) and only the point on the axis at the focus; the TiO₂ index is taken as constant; input pulses are transform-limited Gaussians. The 6 fs input is slightly lengthened (to 6.2 fs) by the edges of the simulated band.
 
 More plots: [chromatic focal shift](pulse2d_chromatic.png), [pulse shapes at the focus](pulse2d_pulse.png), [10 fs pulse across the focal plane](pulse2d_spacetime.png). Numbers: [`pulse2d_results.txt`](pulse2d_results.txt), [`pulse2d_scaling.csv`](pulse2d_scaling.csv).
 
@@ -132,9 +154,13 @@ python gdlib.py 0.6 1.0   # group delay of single ridges at two heights -> gd_li
 python compensate.py library  # single ridges and ridge pairs -> comp_library.csv / .png
 python compensate.py lens     # compensated lens in Meep -> comp_data.npz
 python compensate.py compare  # pulse at the focus vs the Step 2 lens -> comp_results.txt / comp_pulse.png
+
+python lens3d.py library  # uniform-index zones -> zone_library.csv
+python lens3d.py run 20   # round lens, 20 µm across -> lens3d_D20.npz (repeat with 50, 100, 200)
+python lens3d.py analyze  # all round lenses -> lens3d_results.txt / .csv and lens3d.png
 ```
 
-On an Apple-silicon MacBook Air, `lens2d.py library` takes about 1 minute and `lens2d.py lens` about 2 minutes. `pulse2d.py run` takes a few minutes; `analyze` and `scale` under a minute each. `compensate.py library` is the slowest step, roughly 10–15 minutes. The pillar sweep takes a few minutes. Parameters are at the top of each script. If you change the period or resolution, keep `PERIOD × RESOLUTION` an integer, or Meep will silently round the cell size.
+On an Apple-silicon MacBook Air, `lens2d.py library` takes about 1 minute and `lens2d.py lens` about 2 minutes. `pulse2d.py run` takes a few minutes; `analyze` and `scale` under a minute each. `compensate.py library` is the slowest step, roughly 10–15 minutes. `lens3d.py run` took 3, 10, 27 and 61 minutes for 20, 50, 100 and 200 µm on a 2-core cloud machine. The pillar sweep takes a few minutes. Parameters are at the top of each script. If you change the period or resolution, keep `PERIOD × RESOLUTION` an integer, or Meep will silently round the cell size.
 
 ## How the simulation works
 
